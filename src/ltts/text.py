@@ -1,36 +1,32 @@
 import re
+import unicodedata
 
 from num2words import num2words
+
+from .catalog import LANGUAGES, LANGS  # noqa: F401 — прежний импорт ltts.text.LANGS
 
 _NUM = re.compile(r"(?<![\w])(\d+(?:[.,]\d+)?)(\s*%)?")
 _SENT = re.compile(r"(?<=[.!?…;])\s+|\n+")
 
 
 _CYR = re.compile(r"[А-Яа-яЁё]")
-_LAT = re.compile(r"[A-Za-zÄÖÜäöüß]")
-_WORD = re.compile(r"[A-Za-zÄÖÜäöüß']+")
-LANGS = ("ru", "en", "de")
-
-# частые служебные слова: по ним латиница делится на английский и немецкий
-_DE_WORDS = set("""und der die das ist nicht ich du er sie es wir ihr mit auf für von zu den dem des ein eine einen einem
-    eines auch sich auf noch nur wie wenn aber oder so schon kann muss mehr sehr hier dann jetzt heute bitte danke ja nein
-    gut ganz habe hat haben sind bin war waren wird werden wurde mein dein sein unser über nach bei aus um vor durch ohne
-    gegen weil dass als wo was wer warum doch mal immer wieder""".split())
-_EN_WORDS = set("""the and is are was were be been to of in on at for with that this it you he she we they not have has
-    had do does did will would can could should a an or but if then so just very here there what who why how my your
-    our their from by as about into over after before because which when where""".split())
+_WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
+_RULES = {code: (set(spec.words.lower().split()), set(spec.letters.lower())) for code, spec in LANGUAGES.items()}
 
 
 def detect_lang(text: str) -> str:
-    """ru — если заметная доля кириллицы (английские слова в русской фразе — норм).
-    Латиница: de, если есть умлауты/ß или немецких служебных слов больше английских, иначе en."""
-    cyr, lat = len(_CYR.findall(text)), len(_LAT.findall(text))
-    if not lat or cyr * 10 >= lat:
+    """Кириллица имеет приоритет в смешанной речи. Для остальных языков сравниваем слова и буквы."""
+    text = unicodedata.normalize("NFC", text).lower()
+    cyr = len(_CYR.findall(text))
+    if cyr * 11 >= sum(ch.isalpha() for ch in text):
         return "ru"
-    words = [w.lower() for w in _WORD.findall(text)]
-    de = sum(w in _DE_WORDS for w in words) + 2 * len(re.findall(r"[äöüÄÖÜß]", text))
-    en = sum(w in _EN_WORDS for w in words)
-    return "de" if de > en else "en"
+    words = _WORD.findall(text)
+    best, score = "en", 0
+    for code, (markers, letters) in _RULES.items():
+        points = sum(w in markers for w in words) + 2 * sum(c in letters for c in text)
+        if points > score:
+            best, score = code, points
+    return best
 
 
 def numbers_to_words(text: str, lang: str = "ru") -> str:

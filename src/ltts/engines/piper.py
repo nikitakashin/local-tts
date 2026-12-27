@@ -3,30 +3,14 @@ import json
 import numpy as np
 
 from ..audio import Audio
+from ..catalog import LANGUAGES
 from ..english import ESPEAK_LOCK
 from ..paths import MODELS
 from .base import Engine, EngineError, ModelError, Voice, ensure_valid, fetch, invalidate
 
 HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
-# имя -> (локаль, качество, пол)
-CATALOG = {
-    "irina": ("ru_RU", "medium", "female"),
-    "denis": ("ru_RU", "medium", "male"),
-    "dmitri": ("ru_RU", "medium", "male"),
-    "ruslan": ("ru_RU", "medium", "male"),
-    "lessac": ("en_US", "medium", "female"),
-    "amy": ("en_US", "medium", "female"),
-    "ryan": ("en_US", "medium", "male"),
-    "joe": ("en_US", "medium", "male"),
-    "cori": ("en_GB", "medium", "female"),
-    "alan": ("en_GB", "medium", "male"),
-    "thorsten": ("de_DE", "high", "male"),
-    "kerstin": ("de_DE", "low", "female"),
-    "ramona": ("de_DE", "low", "female"),
-    "eva_k": ("de_DE", "x_low", "female"),
-    "karlsson": ("de_DE", "low", "male"),
-    "pavoque": ("de_DE", "low", "male"),
-}
+CATALOG = {v: info for spec in LANGUAGES.values() for v, info in spec.piper.items()}
+VOICE_LANG = {v: lang for lang, spec in LANGUAGES.items() for v in spec.piper}
 
 
 def _onnx_ok(path) -> bool:
@@ -64,7 +48,7 @@ class Piper(Engine):
         return cfg_ok and ensure_valid(m, _onnx_ok)
 
     def voices(self):
-        return [Voice(self.name, v, gender, self._ok(v), locale[:2]) for v, (locale, _, gender) in CATALOG.items()]
+        return [Voice(self.name, v, gender, self._ok(v), VOICE_LANG[v]) for v, (_, _, gender) in CATALOG.items()]
 
     def reset(self, voice):
         self._loaded.pop(voice, None)
@@ -76,7 +60,7 @@ class Piper(Engine):
             raise EngineError(f"у piper нет голоса {voice!r}, есть: {', '.join(CATALOG)}")
         locale, quality, _ = CATALOG[voice]
         model = self._model(voice)
-        base = f"{HF}/{locale[:2]}/{locale}/{voice}/{quality}/{model.name}"
+        base = f"{HF}/{locale.split('_')[0]}/{locale}/{voice}/{quality}/{model.name}"
         fetch(base + ".json", model.with_suffix(".onnx.json"))
         fetch(base, model, f"piper:{voice}")
 

@@ -2,11 +2,10 @@
 
 from .. import clones
 from ..audio import Audio
+from ..catalog import LANGUAGES
 from ..text import detect_lang
 from .base import Engine, EngineError, Voice
 from .mlx_common import MLX_LOCK, fetch_repo, load, mlx_status, quiet_stdout, repo_ok, reset_repo, to_numpy
-
-LANG_NAMES = {"ru": "Russian", "en": "English", "de": "German"}
 
 
 def _natural_duration(text: str) -> float:
@@ -52,7 +51,7 @@ class CloneEngine(Engine):
     def reset(self, voice):
         reset_repo(self.repo)
 
-    def synth(self, text, voice, speed=1.0):
+    def synth(self, text, voice, speed=1.0, *, lang=None):
         c = clones.get(voice)
         if not c:
             raise EngineError(f"нет клонированного голоса {voice!r}")
@@ -61,7 +60,7 @@ class CloneEngine(Engine):
             if self.hq:  # VoxCPM2: без текста образца похожесть падает до ~0.75, поэтому текст обязателен
                 gen = model.generate(text=text, ref_audio=str(c.ref), ref_text=c.text)
             else:
-                kw = {"language": LANG_NAMES.get(detect_lang(text), "English"), "ref_audio": str(c.ref)}
+                kw = {"language": LANGUAGES[lang or detect_lang(text)].language, "ref_audio": str(c.ref)}
                 if c.text:
                     kw["ref_text"] = c.text
                 if abs(speed - 1.0) > 0.01:  # скорость у OmniVoice — через целевую длительность

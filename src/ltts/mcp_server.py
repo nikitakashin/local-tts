@@ -8,12 +8,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from .cli import play
 from .client import synth_auto
 from .core import all_voices, default_voice, ordered, out_path
-from .text import LANGS
+from .catalog import LANGS
 
 mcp = MCPServer(
     "ltts",
     instructions=(
-        "Локальный синтез речи на русском, английском и немецком (Silero, Piper, RHVoice, Kokoro, клоны). "
+        f"Локальный синтез речи ({', '.join(LANGS)}) (Silero, Piper, RHVoice, Kokoro, клоны). "
         "Язык определяется по тексту, голос подбирается того же движка и пола. "
         "speak сохраняет аудиофайл и возвращает путь; play=true — сразу проиграть на этом компьютере. "
         "Голос задаётся как engine:voice (silero:xenia, kokoro:af_heart, piper:denis, rhvoice:anna); list_voices покажет все. "
@@ -38,7 +38,7 @@ def speak(
 
     voice: engine:voice, просто имя голоса или имя движка; пусто — голос по умолчанию.
     speed: 0.25–4.0. format: wav|mp3|ogg|opus|flac. play_audio: проиграть через динамики.
-    lang: auto|ru|en|de — auto сам определит язык и подберёт голос под него.
+    lang: код языка из list_voices либо auto. Режим auto сам определит язык и подберёт голос под него.
     sample_rate: частота на выходе (например 48000), чтобы склеивать файлы разных движков; пусто — родная.
     """
     try:
@@ -55,7 +55,7 @@ def speak(
 
 @mcp.tool()
 def list_voices(engine: str | None = None, lang: str | None = None, installed_only: bool = False) -> dict:
-    """Список голосов. engine: silero|piper|rhvoice|kokoro|clone|clonehq, lang: ru|en|de. Нескачанные голоса скачаются при первом speak."""
+    """Список голосов. engine: silero|piper|rhvoice|kokoro|clone|clonehq, lang: код языка (например pt-BR). Нескачанные голоса скачаются при первом speak."""
     try:
         voices = [v.to_dict() for v in all_voices(engine, lang) if v.installed or not installed_only]
     except KeyError:

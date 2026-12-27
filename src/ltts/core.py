@@ -7,30 +7,17 @@ import uuid
 from pathlib import Path
 
 from .audio import Audio
+from .catalog import DEFAULT_DOWNLOADS, LANGS, PREFERRED, normalize_lang  # noqa: F401 — совместимость с импортом из core
 from .engines.base import Engine, EngineError, ModelError, Voice
-from .engines.clone import make_engines as clone_engines
+from .engines.clone import CloneEngine, make_engines as clone_engines
 from .engines.kokoro import Kokoro
 from .engines.piper import Piper
 from .engines.rhvoice import RHVoice
 from .engines.silero import Silero
 from .paths import CONFIG, OUT
-from .text import LANGS, detect_lang, strip_emphasis
+from .text import detect_lang, strip_emphasis
 
 ENGINES: dict[str, Engine] = {e.name: e for e in (Silero(), Piper(), RHVoice(), Kokoro(), *clone_engines())}
-# порядок предпочтения по языкам: дефолтный голос, выбор голоса движка, замена голоса под язык текста
-PREFERRED = {
-    "ru": ["silero:xenia", "piper:irina", "rhvoice:anna", "silero:aidar", "piper:denis", "rhvoice:aleksandr"],
-    "en": ["kokoro:af_heart", "silero:en_0", "piper:lessac", "rhvoice:slt",
-           "kokoro:am_michael", "silero:en_2", "piper:ryan", "rhvoice:bdl"],
-    # по замеру Whisper: silero:eva_k 3.8% WER, thorsten — самый естественный мужской; kerstin/ramona (low) — хуже
-    "de": ["silero:eva_k", "piper:thorsten", "silero:karlsson", "silero:hokuspokus", "piper:eva_k", "piper:pavoque",
-           "silero:bernd_ungerer", "piper:kerstin"],
-}  # fmt: skip
-DEFAULT_DOWNLOADS = [
-    "silero:xenia", "piper:irina", "piper:denis", "rhvoice:anna", "rhvoice:aleksandr",
-    "kokoro:af_heart", "silero:en_0", "piper:lessac", "piper:ryan", "rhvoice:slt", "rhvoice:bdl",
-    "silero:eva_k", "piper:thorsten",
-]  # fmt: skip
 
 
 def load_config() -> dict:
@@ -46,6 +33,7 @@ def save_config(cfg: dict) -> None:
 
 
 def all_voices(engine: str | None = None, lang: str | None = None) -> list[Voice]:
+    lang = normalize_lang(lang) if lang else None
     engines = [ENGINES[engine]] if engine else ENGINES.values()
     return [v for e in engines for v in e.voices() if not lang or v.lang in (lang, "any")]
 
@@ -56,8 +44,9 @@ def voice_info(eng: Engine, name: str) -> Voice:
 
 
 def default_voice(lang: str = "ru") -> str:
+    lang = normalize_lang(lang)
     cfg = load_config()
-    explicit = os.environ.get("LTTS_VOICE" if lang == "ru" else f"LTTS_VOICE_{lang.upper()}")
+    explicit = os.environ.get("LTTS_VOICE" if lang == "ru" else f"LTTS_VOICE_{lang.upper().replace('-', '_')}")
     explicit = explicit or cfg.get("default_voices", {}).get(lang) or (cfg.get("default_voice") if lang == "ru" else None)
     if explicit:
         return explicit
@@ -65,7 +54,7 @@ def default_voice(lang: str = "ru") -> str:
         eng, name = vid.split(":")
         if ENGINES[eng].status()[0] and ENGINES[eng].is_installed(name):
             return vid
-    installed = [v.id for v in all_voices(lang=lang) if v.installed and v.lang == lang]
+    installed = [v.id for v in all_voices(lang=lang) if v.installed and v.lang == lang and ENGINES[v.engine].installable()]
     if installed:
         return installed[0]
     usable = [p for p in PREFERRED[lang] if ENGINES[p.split(":")[0]].installable()]  # не kokoro на Linux
@@ -74,6 +63,7 @@ def default_voice(lang: str = "ru") -> str:
 
 def engine_voice(eng: Engine, lang: str, gender: str = "") -> str | None:
     """Лучший голос движка для языка (и пола): установленный из предпочтительных, затем любой."""
+    lang = normalize_lang(lang)
     cands = [v for v in eng.voices() if v.lang in (lang, "any") and (not gender or v.gender == gender)]
     if not cands:
         return None
@@ -119,8 +109,8 @@ def download(voice_id: str, force: bool = False) -> Voice:
 def synthesize(
     text: str, voice: str | None = None, speed: float = 1.0, lang: str | None = None, auto_download: bool = True
 ) -> tuple[Audio, dict]:
-    """lang: ru|en — язык текста; None/auto — определить по тексту и при необходимости
-    заменить голос на голос того же движка и пола для нужного языка (xenia + английский -> silero:en_0)."""
+    """Автоматически подбирает голос под текст, если язык не указан явно."""
+    lang = normalize_lang(lang) if lang else None
     text = text.strip()
     if not text:
         raise EngineError("пустой текст")
@@ -144,6 +134,9 @@ def synthesize(
                 if cand and ENGINES[e].installable() and (not info.gender or cand.gender == info.gender):
                     eng, name = ENGINES[e], n
                     break
+            else:
+                # Например, для pt-BR без MLX есть только мужские голоса Piper.
+                eng, name = resolve(default_voice(lang), lang)
     if not eng.is_installed(name):  # скачивание голоса заодно доводит движок до рабочего состояния (сборка RHVoice)
         if not auto_download or not eng.installable():
             raise EngineError(f"{eng.name}: {eng.status()[1] or f'голос {name} не скачан — `ltts download {eng.name}:{name}`'}")
@@ -153,15 +146,16 @@ def synthesize(
         raise EngineError(f"{eng.name}: {why}")
     if not eng.supports_emphasis(name):
         text = strip_emphasis(text)
+    options = {"lang": lang} if isinstance(eng, CloneEngine) else {}
     t = time.perf_counter()
     try:
-        audio = eng.synth(text, name, speed)
+        audio = eng.synth(text, name, speed, **options)
     except ModelError:
         if not auto_download:
             raise
         eng.download(name)  # битый файл уже удалён движком — качаем заново и пробуем ещё раз
         t = time.perf_counter()
-        audio = eng.synth(text, name, speed)
+        audio = eng.synth(text, name, speed, **options)
     meta = {
         "engine": eng.name,
         "voice": f"{eng.name}:{name}",

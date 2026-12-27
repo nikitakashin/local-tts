@@ -1,0 +1,164 @@
+{
+  "ru": {
+    "label": "Русский",
+    "language": "Russian",
+    "sample": "Привет! Я записываю короткий образец своего голоса. Съешь же ещё этих мягких французских булок, да выпей чаю, а потом прогуляйся по парку.",
+    "preferred": ["silero:xenia", "piper:irina", "rhvoice:anna", "silero:aidar", "piper:denis", "rhvoice:aleksandr"],
+    "downloads": ["silero:xenia", "piper:irina", "piper:denis", "rhvoice:anna", "rhvoice:aleksandr"],
+    "silero": {
+      "model": "ru/v5_6_ru",
+      "voices": {
+        "xenia": "female",
+        "kseniya": "female",
+        "baya": "female",
+        "aidar": "male",
+        "eugene": "male"
+      }
+    },
+    "piper": {
+      "irina": ["ru_RU", "medium", "female"],
+      "denis": ["ru_RU", "medium", "male"],
+      "dmitri": ["ru_RU", "medium", "male"],
+      "ruslan": ["ru_RU", "medium", "male"]
+    },
+    "rhvoice": {
+      "aleksandr": ["aleksandr-rus", "male"],
+      "aleksandr-hq": ["aleksandr-hq-rus", "male"],
+      "anna": ["anna-rus", "female"],
+      "arina": ["arina-rus", "female"],
+      "artemiy": ["artemiy-rus", "male"],
+      "dasha": ["dasha-rus", "female"],
+      "elena": ["elena-rus", "female"],
+      "evgeniy": ["evgeniy-rus", "male"],
+      "irina": ["irina-rus", "female"],
+      "lyudmila": ["lyudmila-rus", "female"],
+      "michal": ["michal-rus", "male"],
+      "mikhail": ["mikhail-rus", "male"],
+      "pavel": ["pavel-rus", "male"],
+      "ryhor": ["ryhor-rus", "male"],
+      "seva": ["seva-rus", "male"],
+      "tatiana": ["tatiana-rus", "female"],
+      "timofey": ["timofey-rus", "male"],
+      "umka": ["umka-rus", ""],
+      "victoria": ["victoria-rus", "female"],
+      "vitaliy": ["vitaliy-rus", "male"],
+      "vitaliy-ng": ["vitaliy-ng-rus", "male"],
+      "vsevolod": ["vsevolod-rus", "male"],
+      "yuriy": ["yuriy-rus", "male"]
+    }
+  },
+  "en": {
+    "label": "English",
+    "language": "English",
+    "sample": "Hi there! I'm recording a short sample of my voice. The quick brown fox jumps over the lazy dog, and then it runs back home before the rain begins.",
+    "words": "hello world hi a about after an and are as at be because been before but by can could did do does for from had has have he here how if in into is it just my not of on or our over she should so that the their then there they this to very was we were what when where which who why will with would you your",
+    "preferred": ["kokoro:af_heart", "silero:en_0", "piper:lessac", "rhvoice:slt", "kokoro:am_michael", "silero:en_2", "piper:ryan", "rhvoice:bdl"],
+    "downloads": ["kokoro:af_heart", "silero:en_0", "piper:lessac", "piper:ryan", "rhvoice:slt", "rhvoice:bdl"],
+    "silero": {
+      "model": "en/v3_en",
+      "voices": {
+        "en_0": "female",
+        "en_14": "female",
+        "en_99": "female",
+        "en_2": "male",
+        "en_13": "male",
+        "en_79": "male"
+      }
+    },
+    "piper": {
+      "lessac": ["en_US", "medium", "female"],
+      "amy": ["en_US", "medium", "female"],
+      "ryan": ["en_US", "medium", "male"],
+      "joe": ["en_US", "medium", "male"],
+      "cori": ["en_GB", "medium", "female"],
+      "alan": ["en_GB", "medium", "male"]
+    },
+    "rhvoice": {
+      "slt": ["slt-eng", "female"],
+      "clb": ["clb-eng", "female"],
+      "lyubov": ["lyubov-eng", "female"],
+      "bdl": ["bdl-eng", "male"],
+      "alan": ["alan-eng", "male"],
+      "ksp": ["ksp-eng", "male"],
+      "evgeniy-eng": ["evgeniy-eng", "male"],
+      "dasha-eng": ["dasha-eng", "female"]
+    },
+    "kokoro": {
+      "af_heart": ["a", "female", "US"],
+      "af_bella": ["a", "female", "US"],
+      "af_nicole": ["a", "female", "US"],
+      "af_sarah": ["a", "female", "US"],
+      "af_sky": ["a", "female", "US"],
+      "af_nova": ["a", "female", "US"],
+      "af_alloy": ["a", "female", "US"],
+      "af_aoede": ["a", "female", "US"],
+      "af_jessica": ["a", "female", "US"],
+      "af_kore": ["a", "female", "US"],
+      "af_river": ["a", "female", "US"],
+      "am_michael": ["a", "male", "US"],
+      "am_adam": ["a", "male", "US"],
+      "am_eric": ["a", "male", "US"],
+      "am_fenrir": ["a", "male", "US"],
+      "am_liam": ["a", "male", "US"],
+      "am_onyx": ["a", "male", "US"],
+      "am_puck": ["a", "male", "US"],
+      "am_echo": ["a", "male", "US"],
+      "bf_emma": ["b", "female", "UK"],
+      "bf_isabella": ["b", "female", "UK"],
+      "bf_alice": ["b", "female", "UK"],
+      "bf_lily": ["b", "female", "UK"],
+      "bm_george": ["b", "male", "UK"],
+      "bm_lewis": ["b", "male", "UK"],
+      "bm_daniel": ["b", "male", "UK"],
+      "bm_fable": ["b", "male", "UK"]
+    }
+  },
+  "de": {
+    "label": "Deutsch",
+    "language": "German",
+    "sample": "Hallo! Ich nehme gerade eine kurze Probe meiner Stimme auf. Der schnelle braune Fuchs springt über den faulen Hund, und danach trinke ich gemütlich einen Kaffee.",
+    "words": "aber als auch auf aus bei bin bitte danke dann das dass dein dem den der des die doch du durch ein eine einem einen eines er es für ganz gegen gut habe haben hallo hat heute hier ich ihr immer ist ja jetzt kann mal mehr mein mit muss nach nein nicht noch nur oder ohne schon sehr sein sich sie sind so um und unser von vor war waren warum was weil wenn wer werden wie wieder welt wir wird wo wurde zu über",
+    "letters": "äöüß",
+    "preferred": ["silero:eva_k", "piper:thorsten", "silero:karlsson", "silero:hokuspokus", "piper:eva_k", "piper:pavoque", "silero:bernd_ungerer", "piper:kerstin"],
+    "downloads": ["silero:eva_k", "piper:thorsten"],
+    "silero": {
+      "model": "de/v3_de",
+      "voices": {
+        "eva_k": "female",
+        "hokuspokus": "female",
+        "bernd_ungerer": "male",
+        "friedrich": "male",
+        "karlsson": "male"
+      }
+    },
+    "piper": {
+      "thorsten": ["de_DE", "high", "male"],
+      "kerstin": ["de_DE", "low", "female"],
+      "ramona": ["de_DE", "low", "female"],
+      "eva_k": ["de_DE", "x_low", "female"],
+      "karlsson": ["de_DE", "low", "male"],
+      "pavoque": ["de_DE", "low", "male"]
+    }
+  },
+  "pt-BR": {
+    "label": "Português (BR)",
+    "language": "Portuguese",
+    "aliases": ["pt"],
+    "sample": "Olá! Estou gravando uma pequena amostra da minha voz. Hoje de manhã, fui à padaria comprar pão de queijo e tomar um café com os meus amigos.",
+    "words": "agora ainda apenas aqui bem boa bom brasil brasileira brasileiro canal churrasco com como dia dos ela elas ele eles então essa esse esta estamos estou está eu exemplo fala falar favor fazer gente hoje isso lindo mais meu minha muito mundo nao noite não nós obrigada obrigado oi ola olá onde para pela pelo pode por porque portugues português pra quando que quero sao seja sem seu sim sua são também tarde tem teste texto todas todos tudo uma vai vamos vindo voce você voz",
+    "letters": "ãõçáàâéêíóôú",
+    "preferred": ["kokoro:pf_dora", "piper:faber", "kokoro:pm_alex", "kokoro:pm_santa", "piper:cadu"],
+    "downloads": ["piper:faber"],
+    "piper": {
+      "cadu": ["pt_BR", "medium", "male"],
+      "faber": ["pt_BR", "medium", "male"],
+      "edresson": ["pt_BR", "medium", "male"],
+      "jeff": ["pt_BR", "medium", "male"]
+    },
+    "kokoro": {
+      "pf_dora": ["p", "female", "BR"],
+      "pm_alex": ["p", "male", "BR"],
+      "pm_santa": ["p", "male", "BR"]
+    }
+  }
+}

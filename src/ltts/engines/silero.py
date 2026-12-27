@@ -3,19 +3,15 @@ import zipfile
 from xml.sax.saxutils import escape
 
 from ..audio import Audio
+from ..catalog import LANGUAGES
 from ..paths import MODELS
 from ..text import chunks, numbers_to_words
 from .base import Engine, EngineError, ModelError, Voice, ensure_valid, fetch, invalidate
 
-# язык -> (модель, {голос: пол}); у английской модели 118 безымянных дикторов,
-# в каталоге — по три явно мужских/женских (отобраны по высоте голоса), остальные en_N тоже работают
 MODELS_BY_LANG = {
-    "ru": ("ru/v5_6_ru", {"xenia": "female", "kseniya": "female", "baya": "female", "aidar": "male", "eugene": "male"}),
-    "en": ("en/v3_en", {"en_0": "female", "en_14": "female", "en_99": "female",
-                        "en_2": "male", "en_13": "male", "en_79": "male"}),
-    "de": ("de/v3_de", {"eva_k": "female", "hokuspokus": "female", "bernd_ungerer": "male",
-                        "friedrich": "male", "karlsson": "male"}),
-}  # fmt: skip
+    lang: (spec.silero.model, spec.silero.voices)
+    for lang, spec in LANGUAGES.items() if spec.silero
+}
 # прошлые версии: со старой моделью голос считается установленным, а первый синтез скачает новую и удалит старую
 LEGACY = {"ru": ["v5_5_ru"]}
 EN_ANY = re.compile(r"en_(\d+)$")
@@ -25,18 +21,18 @@ CHUNK = 800  # silero не любит длинные куски
 
 class Silero(Engine):
     name = "silero"
-    title = "Silero TTS (v5_6_ru, v3_en, v3_de)"
+    title = "Silero TTS (" + ", ".join(m.split("/")[1] for m, _ in MODELS_BY_LANG.values()) + ")"
 
     def __init__(self) -> None:
         super().__init__()
         self._models: dict = {}
 
     def _lang(self, voice: str) -> str:
-        for lang in ("ru", "de"):
+        for lang in MODELS_BY_LANG:
             if voice in MODELS_BY_LANG[lang][1]:
                 return lang
         m = EN_ANY.match(voice)
-        if m and int(m.group(1)) <= 117:
+        if m and "en" in MODELS_BY_LANG and int(m.group(1)) <= 117:
             return "en"
         raise EngineError(f"у silero нет голоса {voice!r} — смотри `ltts voices -e silero`")
 

@@ -107,6 +107,8 @@
   .seg { display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
   .seg button { flex: 1; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
     font-size: 14px; transition: background .15s, color .15s; }
+  #langSeg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+  #langSeg button { overflow-wrap: anywhere; padding: 4px; }
   .seg button:hover { color: var(--text); }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
 
@@ -206,10 +208,15 @@
   .empty { padding: 32px 20px; text-align: center; color: var(--faint); font-size: 14px; }
   .empty .icon { width: 28px; height: 28px; color: var(--border-strong); margin-bottom: 8px; }
 
-  details.agents { margin-top: 32px; }
-  details.agents summary { cursor: pointer; display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; list-style: none; }
-  details.agents summary::-webkit-details-marker { display: none; }
-  details.agents pre { margin: 12px 0 0; padding: 16px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border);
+  .reveal { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .22s ease, opacity .22s ease; }
+  .reveal[inert] { grid-template-rows: 0fr; opacity: 0; }
+  .reveal > div { min-height: 0; overflow: hidden; }
+  .agents { margin-top: 32px; min-width: 0; }
+  .agents button { cursor: pointer; display: inline-flex; gap: 8px; align-items: center; color: var(--muted);
+    font-size: 14px; border: 0; background: none; padding: 0; }
+  .agents button .chevron { transition: transform .22s ease; }
+  .agents button[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  .agents pre { margin: 12px 0 0; padding: 16px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border);
     font: 13px/1.6 var(--mono); color: var(--muted); overflow-x: auto; }
 
   @media (max-width: 900px) {
@@ -249,7 +256,9 @@
       <section class="card editor" aria-label="Текст">
         <label for="text" class="sr-only">Текст для озвучки</label>
         <textarea id="text" placeholder="Напишите или вставьте текст…" autofocus>Привет! Это локальный синтез речи — ничего не уходит в интернет.</textarea>
-        <div class="notice" id="hint" hidden></div>
+        <div class="reveal" id="hintPanel" inert><div><div class="notice" id="hint" role="status">
+          <svg class="icon" data-i="alert"></svg><span></span><button type="button">Показать голоса</button>
+        </div></div></div>
         <div class="bar">
           <span class="meta" id="count" aria-live="polite"></span>
           <span class="hint meta" aria-hidden="true"><kbd>⌘</kbd> <kbd>Enter</kbd></span>
@@ -267,24 +276,24 @@
       <div class="section-head"><h2>История</h2><span id="histCount"></span></div>
       <div class="history" id="history"></div>
 
-      <details class="agents">
-        <summary><svg class="icon" data-i="terminal"></svg>Для агентов и скриптов</summary>
-        <pre>ltts say "Привет" --play
+      <section class="agents">
+        <button type="button" id="agentToggle" aria-controls="agentPanel" aria-expanded="false">
+          <svg class="icon" data-i="terminal"></svg>Для агентов и скриптов<svg class="icon chevron" data-i="chevron"></svg>
+        </button>
+        <div class="reveal" id="agentPanel" inert><div><pre>ltts say "Привет" --play
 ltts say "Hello there" --json            # английский — сам возьмёт английский голос
 echo "текст" | ltts say -v piper:denis -o out.mp3 --json
 claude mcp add ltts -- ltts mcp
 
 curl -s localhost:8765/v1/audio/speech -H 'Content-Type: application/json' \
-  -d '{"model":"silero","input":"Привет","voice":"xenia"}' -o out.mp3</pre>
-      </details>
+  -d '{"model":"silero","input":"Привет","voice":"xenia"}' -o out.mp3</pre></div></div>
+      </section>
     </section>
 
     <aside class="card panel" aria-label="Настройки голоса">
       <div class="field">
         <div class="label" id="langLabel">Язык</div>
-        <div class="seg" id="langSeg" role="group" aria-labelledby="langLabel">
-          <button type="button" data-v="ru">Русский</button><button type="button" data-v="en">English</button><button type="button" data-v="de">Deutsch</button>
-        </div>
+        <div class="seg" id="langSeg" role="group" aria-labelledby="langLabel"></div>
       </div>
       <div class="field">
         <div class="label" id="genderLabel">Пол</div>
@@ -296,7 +305,7 @@ curl -s localhost:8765/v1/audio/speech -H 'Content-Type: application/json' \
         <div class="label-row"><div class="label" id="voiceLabel">Голос <span id="voiceCount"></span></div>
           <button type="button" class="link-btn" id="cloneOpen" hidden><svg class="icon" data-i="plus"></svg>Клонировать голос</button></div>
         <div class="voices" id="voices" role="radiogroup" aria-labelledby="voiceLabel"><div class="empty-voices">Загружаю голоса…</div></div>
-        <label class="switch" id="hqRow" hidden><input type="checkbox" id="hq"><span>HQ · 48 кГц<small id="hqNote">VoxCPM2 — чище звук, медленнее</small></span></label>
+        <div class="reveal" id="hqRow" inert><div><label class="switch"><input type="checkbox" id="hq"><span>HQ · 48 кГц<small id="hqNote">VoxCPM2 — чище звук, медленнее</small></span></label></div></div>
       </div>
       <div class="field">
         <label class="label" for="speed">Скорость <output id="speedv" for="speed">1.00×</output></label>
@@ -349,6 +358,7 @@ curl -s localhost:8765/v1/audio/speech -H 'Content-Type: application/json' \
 <script>
 // ---------- иконки (Lucide, MIT) ----------
 const ICONS = {
+  chevron: '<path d="m6 9 6 6 6-6"/>',
   wave: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
   pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
@@ -388,17 +398,17 @@ const FIRST_USE = {
   clone: "Скачиваю модель клонирования OmniVoice (~1.5 ГБ)",
   clonehq: "Скачиваю модель HQ VoxCPM2 (~3 ГБ)",
 };
-const LANG_NAMES = { ru: "русском", en: "английском", de: "немецком" };
-const LANG_SHOW = { ru: "русские", en: "английские", de: "немецкие" };
-// те же правила, что на сервере (ltts/text.py): кириллица -> ru; латиница -> de по умлаутам и служебным словам, иначе en
-const DE_WORDS = new Set("und der die das ist nicht ich du er sie es wir ihr mit auf für von zu den dem des ein eine einen einem eines auch sich noch nur wie wenn aber oder so schon kann muss mehr sehr hier dann jetzt heute bitte danke ja nein gut ganz habe hat haben sind bin war waren wird werden wurde mein dein sein unser über nach bei aus um vor durch ohne gegen weil dass als wo was wer warum doch mal immer wieder".split(" "));
-const EN_WORDS = new Set("the and is are was were be been to of in on at for with that this it you he she we they not have has had do does did will would can could should a an or but if then so just very here there what who why how my your our their from by as about into over after before because which when where".split(" "));
+$("agentToggle").onclick = () => {
+  const panel = $("agentPanel");
+  panel.inert = !panel.inert;
+  $("agentToggle").setAttribute("aria-expanded", String(!panel.inert));
+};
 const GENDER = { female: "жен.", male: "муж." };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 document.querySelector(".hint kbd").textContent = isMac ? "⌘" : "Ctrl";
 
 const state = {
-  voices: [], defaults: {}, engines: {}, clones: {},
+  languages: {}, voices: [], defaults: {}, engines: {}, clones: {},
   lang: store.get("lang", "ru"), gender: store.get("gender", "all"), format: store.get("format", "wav"),
 };
 
@@ -436,6 +446,18 @@ async function load() {
   const [v, s, c] = await Promise.all(["/api/voices", "/api/status", "/api/clones"].map((u) => fetch(u).then((r) => r.json())));
   Object.assign(state, { voices: v.voices, defaults: v.defaults, engines: s.engines,
     clones: Object.fromEntries(c.clones.map((x) => [x.slug, x])) });
+  state.languages = v.languages;
+  if (!Object.hasOwn(v.languages, state.lang)) state.lang = Object.keys(v.languages)[0];
+  $("langSeg").replaceChildren(...Object.entries(v.languages).map(([code, spec]) => {
+    spec.letters = spec.letters.toLowerCase();
+    spec.markers = new Set(spec.words.toLowerCase().split(/\s+/));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.v = code;
+    button.textContent = spec.label;
+    return button;
+  }));
+  syncLang(); updateHint();
   $("cloneOpen").hidden = engineState("clone") === "bad";
   renderEngines(); renderVoices();
 }
@@ -454,12 +476,14 @@ function selectedVoice() { return document.querySelector('#voices input[name="vo
 
 function renderVoices() {
   const box = $("voices");
+  const from = box.getBoundingClientRect().height;
+  box.getAnimations().forEach((a) => a.cancel());
   const { lang, gender } = state;
   const def = state.defaults[lang];
   const saved = store.get("voice." + lang, def);
   let html = "", total = 0;
   const pass = (v) => gender === "all" || v.gender === gender;
-  // «Мои голоса» — клоны говорят на любом языке, поэтому видны в обеих вкладках
+  // «Мои голоса» — клоны говорят на любом языке, поэтому видны для всех языков
   if (engineState("clone") !== "bad") {
     const mine = state.voices.filter((v) => v.engine === "clone" && pass(v));
     html += '<div class="group-title">Мои голоса</div>';
@@ -474,7 +498,9 @@ function renderVoices() {
         <button type="button" class="del" data-slug="${v.name}" aria-label="Удалить голос ${name}" title="Удалить">${icon("trash")}</button></span></label>`;
     }
   }
-  for (const eng of Object.keys(ENGINE_TITLES)) {
+  const preferredEngine = def?.split(":")[0];
+  const engines = Object.keys(ENGINE_TITLES).sort((a, b) => Number(b === preferredEngine) - Number(a === preferredEngine));
+  for (const eng of engines) {
     const list = state.voices.filter((v) => v.engine === eng && v.lang === lang && pass(v));
     if (!list.length) continue;
     const st = engineState(eng);
@@ -500,7 +526,12 @@ function renderVoices() {
     pick.checked = true;
     // прокручиваем только список голосов, не страницу
     const row = pick.closest(".voice"), top = row.offsetTop - box.offsetTop;
-    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2;
+    const header = box.querySelector(".group-title")?.offsetHeight || 0;
+    box.scrollTop = top + row.offsetHeight > box.clientHeight ? top - header : 0;
+  }
+  const to = box.getBoundingClientRect().height;
+  if (from !== to && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 220, easing: "ease" });
   }
   updateHq();
 }
@@ -521,9 +552,9 @@ $("voices").addEventListener("click", async (e) => {
 function updateHq() {
   const v = selectedVoice()?.value || "";
   const row = $("hqRow"), cb = $("hq");
-  if (!v.startsWith("clone:")) { row.hidden = true; return; }
+  if (!v.startsWith("clone:")) { row.inert = true; return; }
   const c = state.clones[v.slice(6)];
-  row.hidden = false;
+  row.inert = false;
   cb.disabled = !c?.text;
   if (cb.disabled) cb.checked = false;
   else cb.checked = store.get("hq", false);
@@ -533,20 +564,28 @@ $("hq").addEventListener("change", () => store.set("hq", $("hq").checked));
 
 // ---------- подсказка про язык ----------
 function detectLang(text) {
-  const cyr = (text.match(/[А-Яа-яЁё]/g) || []).length, lat = (text.match(/[A-Za-zÄÖÜäöüß]/g) || []).length;
-  if (!cyr && !lat) return null;
-  if (!lat || cyr * 10 >= lat) return "ru";
-  const words = (text.toLowerCase().match(/[a-zäöüß']+/g) || []);
-  const de = words.filter((w) => DE_WORDS.has(w)).length + 2 * (text.match(/[äöüÄÖÜß]/g) || []).length;
-  const en = words.filter((w) => EN_WORDS.has(w)).length;
-  return de > en ? "de" : "en";
+  text = text.normalize("NFC").toLowerCase();
+  const letters = text.match(/\p{L}/gu) || [];
+  if (!letters.length) return null;
+  if ((text.match(/[а-яё]/g) || []).length * 11 >= letters.length) return "ru";
+  const words = text.match(/\p{L}+(?:'\p{L}+)*/gu) || [];
+  let best = null, score = 0;
+  for (const [code, spec] of Object.entries(state.languages)) {
+    const points = words.filter((w) => spec.markers.has(w)).length
+      + 2 * letters.filter((c) => spec.letters.includes(c)).length;
+    if (points > score) { best = code; score = points; }
+  }
+  return best;
 }
 function updateHint() {
   const hint = $("hint"), detected = detectLang($("text").value);
-  if (!detected || detected === state.lang) { hint.hidden = true; return; }
-  hint.innerHTML = `${icon("alert")}<span>Текст на ${LANG_NAMES[detected]} — голос подберётся сам.</span><button type="button">Показать ${LANG_SHOW[detected]} голоса</button>`;
-  hint.querySelector("button").onclick = () => { state.lang = detected; store.set("lang", detected); syncLang(); renderVoices(); updateHint(); };
-  hint.hidden = false;
+  $("hintPanel").inert = !state.languages[detected] || detected === state.lang;
+  if ($("hintPanel").inert) return;
+  hint.querySelector("span").textContent = `Язык текста — ${state.languages[detected].label}. Голос подберётся автоматически.`;
+  hint.querySelector("button").onclick = () => {
+    state.lang = detected; store.set("lang", detected); syncLang(); renderVoices(); updateHint();
+    $("langSeg").querySelector('[aria-pressed="true"]').focus();
+  };
 }
 function updateCount() { const n = $("text").value.length; $("count").textContent = `${n} ${n % 10 === 1 && n % 100 !== 11 ? "символ" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "символа" : "символов"}`; }
 
@@ -670,7 +709,7 @@ async function speak() {
   busy(true, firstUse || { build: "Собираю RHVoice из исходников — обычно 1–3 минуты", download: "Скачиваю голос — первый раз может занять до минуты" }[pending] || "");
   $("err").hidden = true;
   try {
-    const body = { text, voice, speed: +$("speed").value, format: state.format, lang: "auto" };
+    const body = { text, voice, speed: +$("speed").value, format: state.format, lang: detectLang(text) ? "auto" : state.lang };
     const r = await fetch("/api/synth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     const meta = JSON.parse(r.headers.get("X-LTTS-Meta") || "{}");
@@ -693,11 +732,6 @@ async function speak() {
 }
 
 // ---------- клонирование голоса ----------
-const SCRIPTS = {
-  en: "Hi there! I'm recording a short sample of my voice. The quick brown fox jumps over the lazy dog, and then it runs back home before the rain begins.",
-  ru: "Привет! Я записываю короткий образец своего голоса. Съешь же ещё этих мягких французских булок, да выпей чаю, а потом прогуляйся по парку.",
-  de: "Hallo! Ich nehme gerade eine kurze Probe meiner Stimme auf. Der schnelle braune Fuchs springt über den faulen Hund, und danach trinke ich gemütlich einen Kaffee.",
-};
 const MAX_REC = 20;
 const clone = { src: "rec", gender: "", blob: null, rec: null };
 
@@ -763,7 +797,7 @@ function syncCloneGender() { $("cloneGender").querySelectorAll("button").forEach
 
 function openClone() {
   Object.assign(clone, { src: "rec", gender: state.gender === "all" ? "" : state.gender, blob: null });
-  $("script").textContent = SCRIPTS[state.lang];
+  $("script").textContent = state.languages[state.lang]?.sample || "Произнесите несколько фраз на выбранном языке.";
   ["cloneName", "cloneText"].forEach((id) => ($(id).value = ""));
   $("cloneFile").value = ""; $("consent").checked = false; $("cloneErr").hidden = true; $("recPreview").hidden = true;
   $("recTime").textContent = "0:00";

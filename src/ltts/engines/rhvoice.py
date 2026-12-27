@@ -5,25 +5,16 @@ from importlib.resources import files
 from pathlib import Path
 
 from ..audio import read_wav
+from ..catalog import LANGUAGES
 from ..paths import HOME, IS_WINDOWS
 from .base import Engine, EngineError, Voice, fetch_github_tree
 
-LANGS = {"ru": "Russian", "en": "English"}
-# голос -> (язык, репозиторий RHVoice/..., пол); пол уточняется из voice.info после скачивания
+LANGS = {lang: spec.language for lang, spec in LANGUAGES.items() if spec.rhvoice}
 CATALOG = {
-    **{v: ("ru", f"{v}-rus", g) for v, g in {
-        "aleksandr": "male", "aleksandr-hq": "male", "anna": "female", "arina": "female", "artemiy": "male",
-        "dasha": "female", "elena": "female", "evgeniy": "male", "irina": "female", "lyudmila": "female",
-        "michal": "male", "mikhail": "male", "pavel": "male", "ryhor": "male", "seva": "male",
-        "tatiana": "female", "timofey": "male", "umka": "", "victoria": "female", "vitaliy": "male",
-        "vitaliy-ng": "male", "vsevolod": "male", "yuriy": "male",
-    }.items()},
-    **{v: ("en", repo, g) for v, (repo, g) in {
-        "slt": ("slt-eng", "female"), "clb": ("clb-eng", "female"), "lyubov": ("lyubov-eng", "female"),
-        "bdl": ("bdl-eng", "male"), "alan": ("alan-eng", "male"), "ksp": ("ksp-eng", "male"),
-        "evgeniy-eng": ("evgeniy-eng", "male"), "dasha-eng": ("dasha-eng", "female"),
-    }.items()},
-}  # fmt: skip
+    voice: (lang, repo, gender)
+    for lang, spec in LANGUAGES.items()
+    for voice, (repo, gender) in spec.rhvoice.items()
+}
 
 
 class RHVoice(Engine):

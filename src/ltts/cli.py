@@ -9,9 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .catalog import DEFAULT_DOWNLOADS, LANGS, normalize_lang
 from .client import DEFAULT_TIMEOUT, server_alive, server_url, synth_auto
 from .paths import DEFAULT_HOST, DEFAULT_PORT
-from .text import LANGS
 
 ENGINE_NAMES = ["silero", "piper", "rhvoice", "kokoro", "clone", "clonehq"]
 
@@ -23,6 +23,7 @@ EXAMPLES = """
   ltts say "Hello from local TTS"   # английский — сам выберет английский голос (Kokoro)
   ltts clone add me me.wav --text "что сказано в записи"
   ltts say "Hello, it's me" -v clone:me [--hq]
+  ltts say "Olá, tudo bem?" --lang pt-BR -v piper:faber
   ltts voices --installed
   ltts serve --open                 # веб-морда на http://127.0.0.1:8765
   claude mcp add ltts -- ltts mcp   # подключить как MCP-сервер
@@ -131,7 +132,7 @@ def cmd_voices(args) -> int:
 
 
 def cmd_download(args) -> int:
-    from .core import DEFAULT_DOWNLOADS, ENGINES, download
+    from .core import ENGINES, download
 
     ids = list(args.voices)
     if args.defaults or not ids:
@@ -274,10 +275,9 @@ def cmd_setup(args) -> int:
     elif args.rhvoice and not rhv.bin.exists():
         print("→ собираю RHVoice (1–3 минуты)…", file=sys.stderr)
         try:
-            build(["anna", "aleksandr"])
+            build(bin_only=True)  # голоса и языковые данные ниже скачает адаптер по каталогу
         except Exception as e:
             print(f"✗ RHVoice: {e}\n  остальные движки работают; повторить: `ltts setup --rhvoice`", file=sys.stderr)
-    from .core import DEFAULT_DOWNLOADS
 
     # только то, что можно поставить на этой платформе (Kokoro — Apple Silicon, RHVoice — если собрался)
     targets = [v for v in DEFAULT_DOWNLOADS if (not v.startswith("rhvoice:") or rhv.bin.exists())
@@ -299,7 +299,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(
         prog="ltts",
-        description="Локальный синтез речи (русский, английский, немецкий): Silero, Piper, RHVoice, Kokoro, клоны.",
+        description=f"Локальный синтез речи ({', '.join(LANGS)}): Silero, Piper, RHVoice, Kokoro, клоны.",
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -312,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("-s", "--speed", type=float, default=1.0, help="скорость 0.25–4.0 (по умолчанию 1.0)")
     s.add_argument("-o", "--output", help="файл (формат по расширению) или '-' для stdout")
     s.add_argument("-f", "--format", help="wav|mp3|ogg|opus|flac|aac|pcm")
-    s.add_argument("-l", "--lang", choices=["auto", *LANGS], default="auto",
+    s.add_argument("-l", "--lang", type=normalize_lang, choices=["auto", *LANGS], default="auto",
                    help="язык текста; auto (по умолчанию) — определить и подобрать голос того же движка и пола")
     s.add_argument("-p", "--play", action="store_true", help="проиграть после синтеза")
     s.add_argument("--json", action="store_true", help="метаданные в JSON")
@@ -325,7 +325,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("voices", help="список голосов")
     s.add_argument("-e", "--engine", choices=ENGINE_NAMES)
-    s.add_argument("-l", "--lang", choices=list(LANGS))
+    s.add_argument("-l", "--lang", type=normalize_lang, choices=list(LANGS))
     s.add_argument("-i", "--installed", action="store_true", help="только скачанные")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_voices)

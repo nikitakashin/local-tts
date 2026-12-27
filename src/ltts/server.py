@@ -13,7 +13,8 @@ from . import __version__
 from .audio import ALL_FORMATS, MIME
 from .core import ENGINES, all_voices, default_voice, doctor, download, engine_voice, render
 from .engines.base import EngineError, ModelError
-from .text import LANGS, detect_lang
+from .catalog import LANGS, LANGUAGES, normalize_lang
+from .text import detect_lang
 
 app = FastAPI(title="ltts", version=__version__)
 
@@ -70,7 +71,7 @@ class SynthReq(BaseModel):
     voice: str | None = None
     speed: float = 1.0
     format: str = "wav"
-    lang: str | None = None  # ru|en|auto
+    lang: str | None = None
     rate: int | None = None  # частота на выходе: 48000, 24000, …; None — родная частота движка
 
 
@@ -111,9 +112,18 @@ def status():
 
 
 @app.get("/api/voices")
-def voices():
+def voices(lang: str | None = None):
     defaults = {lang: default_voice(lang) for lang in LANGS}
-    return {"default": defaults["ru"], "defaults": defaults, "voices": [v.to_dict() for v in all_voices()]}
+    if lang and normalize_lang(lang) not in LANGS:
+        raise ApiError(400, f"Неизвестный язык {lang!r}")
+    languages = {
+        code: spec.model_dump(include={"label", "sample", "words", "letters"})
+        for code, spec in LANGUAGES.items()
+    }
+    return {
+        "default": defaults["ru"], "defaults": defaults, "languages": languages,
+        "voices": [v.to_dict() for v in all_voices(lang=lang)],
+    }
 
 
 @app.post("/api/synth")

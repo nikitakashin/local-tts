@@ -1,6 +1,6 @@
 # ltts — локальный синтез речи
 
-Silero, Piper, RHVoice и **Kokoro** — русский, английский и немецкий в одной команде, плюс **клонирование голоса**
+Silero, Piper, RHVoice и **Kokoro** — русский, английский, немецкий и бразильский португальский в одной команде, плюс **клонирование голоса**
 по образцу 8–20 секунд (OmniVoice, режим HQ 48 кГц — VoxCPM2). Всё работает офлайн.
 
 - **CLI для агентов**: `--json`, stdin, понятные коды выхода, никакого интерактива
@@ -49,6 +49,8 @@ ltts say "Быстрее" -v piper:denis -s 1.3 --json # метаданные в
 ltts say "Hello from local TTS"                 # английский: сам возьмёт английский голос
 ltts say "Привет" -f opus -o - > out.ogg        # аудио прямо в stdout
 ltts say "Склейка" -v piper:denis --rate 48000  # единая частота для пайплайнов (иначе 48k/22.05k/24k)
+ltts voices --lang pt-BR
+ltts say "Olá, tudo bem?" -v piper:faber --lang pt-BR -o ola.wav
 ltts voices [--installed] [--engine rhvoice] [--lang en] [--json]
 ltts download rhvoice:tatiana piper:ruslan      # или --all rhvoice; --force — перекачать
 ltts default piper:denis                        # голос по умолчанию (для языка этого голоса)
@@ -67,7 +69,7 @@ ltts doctor [--verify] [--json]                 # что установлено,
 **Язык** определяется по тексту (`--lang auto`, по умолчанию). Если текст на английском, а голос русский,
 берётся английский голос того же движка и пола: `xenia → silero:en_0`, `aidar → silero:en_2`,
 `irina → piper:lessac`, `anna → rhvoice:slt`. Это работает и в обратную сторону. В `--json` заменённый голос виден в `requested_voice`.
-`--lang ru|en|de` фиксирует язык: тогда явно выбранный голос используется как есть.
+`--lang ru|en|de|pt-BR` фиксирует язык: тогда явно выбранный голос используется как есть.
 Английские слова внутри русской фразы читает русский голос, поэтому с акцентом.
 
 Если запущен `ltts serve`, команда `ltts say` идёт через него: модели уже прогреты, ответ за ~0.3 с вместо ~1.8 с
@@ -88,15 +90,43 @@ sample_rate, synth_seconds, via, [fallback]`. Ошибка: код выхода 
 
 **`out/`** (файлы без `-o`) хранит последние 200 файлов (`LTTS_OUT_KEEP`, `0` — без ротации).
 
+## Каталог языков и голосов
+
+Общие настройки находятся в [languages.json](src/ltts/languages.json). Чтобы добавить язык или голос только
+на своём компьютере, создай `languages.json` в папке данных LTTS (на macOS обычно `~/.local/share/ltts/`,
+при заданном `LTTS_HOME` — в нём). Вложенные объекты дополняют встроенный каталог, списки заменяются целиком.
+Выбор `ltts default` сохраняется отдельно в `config.json` и имеет приоритет над `preferred`.
+
+Например, такой локальный файл поставит Cadu первым в очереди для бразильского португальского.
+
+```json
+{
+  "pt-BR": {
+    "preferred": ["piper:cadu", "piper:faber", "kokoro:pf_dora"]
+  }
+}
+```
+
+Для нового языка добавь объект по образцу `pt-BR`. Укажи подпись кнопки `label`, английское название
+языка `language` и хотя бы один голос поддерживаемого движка. Для Piper ключом служит имя голоса,
+значением — массив из локали, качества и пола. Для Kokoro укажи код фонетического конвейера, пол и регион.
+Имена голосов должны быть уникальны в пределах движка и соответствовать реальным моделям.
+Поля `words` и `letters` помогают автоопределению, `sample` задаёт текст для записи образца,
+`downloads` — набор для первичной установки. Для нового движка нужен отдельный адаптер.
+
+Следующий вызов CLI прочитает изменения. Запущенные HTTP- и MCP-серверы перезапусти.
+Проверь результат через `ltts voices --lang pt-BR` или `GET /api/voices?lang=pt-BR`.
+В API поле `languages` содержит данные для переключателя языков.
+
 ## Голоса
 
-| Движок | Русский | English | Deutsch | Скорость | Особенности |
-|---|---|---|---|---|---|
-| silero | xenia, kseniya, baya, aidar, eugene (v5_6_ru) | en_0, en_14, en_99 (жен.), en_2, en_13, en_79 (муж.) — и любой из en_0…en_117 (v3_en) | **eva_k** (жен., по умолч.), hokuspokus, karlsson, bernd_ungerer, friedrich (v3_de) | ~0.5 с / фраза | лучшее качество; ударения `+` (`з+амок`); эмфазы `**слово**`; числа — словами автоматически |
-| piper | irina, denis, dmitri, ruslan | lessac, amy, ryan, joe (US), cori, alan (UK) | **thorsten** (муж., high), eva_k, pavoque, karlsson, kerstin, ramona | ~0.4 с | ONNX, лёгкий |
-| rhvoice | anna, aleksandr, elena, tatiana, … (23) | slt, clb, lyubov, bdl, alan, ksp, evgeniy-eng, dasha-eng | — | ~0.1 с | самый быстрый, классический звук |
-| **kokoro** (Apple Silicon) | — | 27 голосов: af_heart, af_bella, am_michael, am_adam (US), bf_emma, bm_george (UK), … | — | ~0.03 RTF | английский по умолчанию: №1 open-weight в TTS Arena |
-| **clone** / **clonehq** (Apple Silicon) | ваши голоса | ваши голоса | ваши голоса | 0.14 / 0.8 RTF | клонирование по образцу; клон говорит на всех трёх языках |
+| Движок | Русский | English | Deutsch | Português (BR) | Скорость | Особенности |
+|---|---|---|---|---|---|---|
+| silero | xenia, kseniya, baya, aidar, eugene (v5_6_ru) | en_0, en_14, en_99 (жен.), en_2, en_13, en_79 (муж.) — и любой из en_0…en_117 (v3_en) | **eva_k** (жен., по умолч.), hokuspokus, karlsson, bernd_ungerer, friedrich (v3_de) | — | ~0.5 с / фраза | лучшее качество; ударения `+` (`з+амок`); эмфазы `**слово**`; числа — словами автоматически |
+| piper | irina, denis, dmitri, ruslan | lessac, amy, ryan, joe (US), cori, alan (UK) | **thorsten** (муж., high), eva_k, pavoque, karlsson, kerstin, ramona | **faber**, cadu, edresson, jeff | ~0.4 с | ONNX, лёгкий |
+| rhvoice | anna, aleksandr, elena, tatiana, … (23) | slt, clb, lyubov, bdl, alan, ksp, evgeniy-eng, dasha-eng | — | — | ~0.1 с | самый быстрый, классический звук |
+| **kokoro** (Apple Silicon) | — | 27 голосов: af_heart, af_bella, am_michael, am_adam (US), bf_emma, bm_george (UK), … | — | **pf_dora**, pm_alex, pm_santa | ~0.03 RTF | английский по умолчанию: №1 open-weight в TTS Arena |
+| **clone** / **clonehq** (Apple Silicon) | ваши голоса | ваши голоса | ваши голоса | ваши голоса | 0.14 / 0.8 RTF | клонирование по образцу |
 
 **Интонация (Silero, русский).** `**слово**` выделяет слово голосом: замедление на ударном слоге и пауза перед ним
 (`эта булочка **очень** вкусная`). `!` в конце даёт восклицание, `?` — вопрос. В общем вопросе (да/нет) интонационный
@@ -104,8 +134,12 @@ sample_rate, synth_seconds, via, [fallback]`. Ошибка: код выхода 
 и немецкие голоса Silero эту разметку не понимают: для них звёздочки вокруг слов просто вырезаются.
 Со старой моделью v5_5_ru первый синтез сам скачает v5_6_ru (~150 МБ) и удалит старую.
 
-**Немецкий.** Латинский текст считается немецким, если в нём есть умлауты или ß, или немецких служебных слов
-(und, der, ist, nicht…) больше, чем английских. Если у выбранного движка нет немецкого (Kokoro, RHVoice),
+**Бразильский португальский.** Код `pt-BR` также принимается как `pt`, `pt_BR` и `pt-br`.
+При наличии установленного Kokoro на Apple Silicon первым выбирается Dora, на остальных платформах
+приоритет у Faber. Можно задать свой голос командой `ltts default piper:cadu` или через `LTTS_VOICE_PT_BR`.
+Для коротких или неоднозначных фраз укажи `--lang pt-BR` явно.
+
+**Немецкий.** В автоопределении учитываются умлауты, ß и служебные слова (und, der, ist, nicht…). Если у выбранного движка нет немецкого (Kokoro, RHVoice),
 берётся лучший немецкий голос того же пола. Замер Whisper: `silero:eva_k` — 3.8% ошибок, `silero:karlsson` — 9%,
 `piper:thorsten` — самый естественный мужской. `kerstin` и `ramona` — модели low, у них около 23% ошибок.
 

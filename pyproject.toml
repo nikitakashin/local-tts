@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "soundfile>=0.12",
     "fastapi>=0.110",
+    "pydantic>=2",
     "uvicorn>=0.29",
     "mcp>=2.0",
     "num2words>=0.5.14",
